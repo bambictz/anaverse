@@ -460,6 +460,19 @@ nav.tabs{display:none}
 @media (max-width:600px){.shelf li{width:104px}.shelf{gap:12px}.shelf-nav{display:none}}
 
 /* collapsible boxes and drop-downs */
+.bx-h{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font:600 10.5px var(--jersey);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.bx-h .dot{width:8px;height:8px;border-radius:50%}
+ul.bx{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.bx li{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02);min-height:56px}
+ul.bx li>*:first-child{flex:none;width:34px;height:50px;border-radius:4px;overflow:hidden}
+ul.bx li>*:first-child img{width:100%;height:100%;object-fit:cover}
+ul.bx .spine *{display:none}
+ul.bx .ti{display:flex;flex-direction:column;gap:2px;min-width:0}
+ul.bx .ti a{color:var(--gold2);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+ul.bx .ti a:hover{text-decoration:underline}
+ul.bx .k{font-size:12.5px;color:var(--muted)}
+.bx-foot{font-size:13px;color:var(--muted);margin:12px 0 2px}
+.bx-foot a{color:var(--gold2)}
 details.orderbox,details.ser-dd{background:linear-gradient(180deg,var(--card),var(--navy));border:1px solid var(--line);border-radius:var(--r);margin:0 0 14px;overflow:hidden}
 details.orderbox>summary,details.ser-dd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:14px 18px;min-height:56px;position:relative;padding-right:52px}
 details.orderbox>summary::-webkit-details-marker,details.ser-dd>summary::-webkit-details-marker{display:none}
@@ -644,6 +657,11 @@ footer.site .fine a{color:var(--gold2)}
       </figure>
       <ol class="ro-list" id="roList"></ol>
     </div>
+  </details>
+
+  <details class="orderbox" id="bonusbox">
+    <summary><span class="t">Bonus scenes</span><span class="c" id="bonusCount"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="ob-body" id="bonusBody"></div>
   </details>
 
   <div id="books"></div>
@@ -1835,7 +1853,7 @@ let bookSer=store.get(BSKEY,"all");if(bookSer!=="all"&&!ARCS[bookSer])bookSer="a
 function renderSerChips(){
   $("#serChips").innerHTML=[["all","All four series",""]].concat(Object.entries(ARCS).map(([k,a])=>[k,a.name,a.hex])).map(([k,l,c])=>`<button class="chip" data-ser="${k}" aria-pressed="${bookSer===k}">${c?`<span class="dot" style="background:${c}"></span>`:""}${l}</button>`).join("");
 }
-$("#serChips").addEventListener("click",e=>{const b=e.target.closest("[data-ser]");if(!b)return;bookSer=b.dataset.ser;store.set(BSKEY,bookSer);renderSerChips();renderShelf();renderRO();renderBooks();});
+$("#serChips").addEventListener("click",e=>{const b=e.target.closest("[data-ser]");if(!b)return;bookSer=b.dataset.ser;store.set(BSKEY,bookSer);renderSerChips();renderShelf();renderRO();renderBooks();renderBonus();});
 function inSer(b){return bookSer==="all"||b.arc===bookSer;}
 
 /* ---------- THE SHELF ---------- */
@@ -1856,6 +1874,8 @@ const ROKEY=GUIDE_KEY+"-ro-open",ORKEY=GUIDE_KEY+"-order";
 let roOrder=store.get(ORKEY,"pub");if(roOrder!=="series")roOrder="pub";
 if(store.get(ROKEY,false))$("#posterbox").open=true;
 $("#posterbox").addEventListener("toggle",()=>store.set(ROKEY,$("#posterbox").open));
+if(store.get(GUIDE_KEY+"-bonusopen",false))$("#bonusbox").open=true;
+$("#bonusbox").addEventListener("toggle",()=>store.set(GUIDE_KEY+"-bonusopen",$("#bonusbox").open));
 const SER_ORDER=["il","tw","ks","gg"];
 function orderedBooks(){
   const list=BOOKS.filter(inSer);
@@ -1883,6 +1903,26 @@ $("#orderChips").addEventListener("click",e=>{const b=e.target.closest("[data-or
 $("#roList").addEventListener("click",e=>{const a=e.target.closest("a[data-book]");if(!a)return;e.preventDefault();revealBook(a.dataset.book);});
 window.addEventListener("message",e=>{if(e.data&&e.data.posterHeight){$("#posterFrame").style.height=(e.data.posterHeight+6)+"px";}});
 
+/* ---------- BONUS SCENES (from anahuang.com/bonus-scenes-2) ---------- */
+const BONUS_URL="https://anahuang.com/bonus-scenes-2/";
+const BONUS={b1:"https://dl.bookfunnel.com/rdyq6curgn",b2:"https://dl.bookfunnel.com/gzinu22g1v",b3:"https://dl.bookfunnel.com/g2jpxt49bq",
+ b5:"https://dl.bookfunnel.com/l29ok0iizs",b6:"https://dl.bookfunnel.com/zurchr2usy",b7:"https://dl.bookfunnel.com/nh3zhsnj8i",b8:"https://dl.bookfunnel.com/d1dhrlrpd2",
+ b9:"https://dl.bookfunnel.com/jgjiwb7y28",b10:"https://dl.bookfunnel.com/7lba2vgx83",b11:"https://BookHip.com/KRCXHFA",b12:"https://bookhip.com/SBSWQRR",b14:"https://BookHip.com/ZQFKGDH",b16:"https://BookHip.com/KCKNNJJ",
+ b13:"https://bookhip.com/GNQZWVB",b15:"https://bookhip.com/GHTJPGK",b17:"https://BookHip.com/CNBMGDQ"};
+const BONUS_MORE=[{arc:"tw",after:"b5",title:"Alex & Ava’s proposal",kind:"Extra scene",url:"https://dl.bookfunnel.com/ldstzjkq45",s:5}];
+function bonusBtn(b){return BONUS[b.id]?`<a class="btn" href="${BONUS[b.id]}" target="_blank" rel="noopener">Bonus scene ↗</a>`:"";}
+function renderBonus(){
+  const groups=SER_ORDER.filter(s=>bookSer==="all"||s===bookSer);
+  let n=0;
+  const html=groups.map(s=>{
+    const rows=BOOKS.filter(b=>b.arc===s&&BONUS[b.id]).map(b=>({t:b.title+" bonus scene",k:"Read after "+b.title+" · read "+ordinal(b.n),u:BONUS[b.id],b}))
+      .concat(BONUS_MORE.filter(x=>x.arc===s).map(x=>{const b=BOOKS.find(y=>y.id===x.after);return {t:x.title,k:x.kind+" · read after "+b.title,u:x.url,b,s:x.s}}));
+    n+=rows.length; if(!rows.length)return "";
+    return `<p class="bx-h"><span class="dot" style="background:${ARCS[s].hex}"></span>${ARCS[s].name}</p><ul class="bx">${rows.map(x=>`<li>${coverHTML(x.b)}<span class="ti">${x.s?sp(x.s,`<a href="${x.u}" target="_blank" rel="noopener">${esc(x.t)} ↗</a>`):`<a href="${x.u}" target="_blank" rel="noopener">${esc(x.t)} ↗</a>`}<span class="k">${esc(x.k)}</span></span></li>`).join("")}</ul>`}).join("");
+  $("#bonusBody").innerHTML=html+`<p class="bx-foot">Free extras from Ana Huang. Each one is best read after its book. Links open the free download (BookFunnel or BookHip), and they may ask for your email. Full list on <a href="${BONUS_URL}" target="_blank" rel="noopener">anahuang.com</a>.</p>`;
+  $("#bonusCount").textContent=n+" free from Ana’s site";
+  wireCovers($("#bonusBody"));applySpoilers($("#bonusBody"));
+}
 /* ---------- BOOKS (series drop-downs) ---------- */
 const SOKEY=GUIDE_KEY+"-seropen";
 const CHEV=`<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
@@ -1902,7 +1942,7 @@ function bookCard(b){return `
       ${b.upcoming?`<div><span class="lbl">What’s known</span><p>${esc(b.note)}</p></div>`:`<div><span class="lbl">Setting</span><p>${esc(b.set)}</p></div>
       <div><span class="lbl">Main characters</span><div class="names">${b.chars.map(id=>`<button class="name" data-char="${id}">${nameHTML(id)}</button>`).join("")}</div></div>`}
       <div class="bk-actions">
-        ${b.upcoming?`<span class="hiddenmsg">The buy link will be added once the book is out.</span>`:`<a class="btn gold" href="${buyLink(b)}" target="_blank" rel="noopener sponsored">Buy the book</a><button class="btn" data-recap="${b.id}">Read the recap</button>`}
+        ${b.upcoming?`<span class="hiddenmsg">The buy link will be added once the book is out.</span>`:`<a class="btn gold" href="${buyLink(b)}" target="_blank" rel="noopener sponsored">Buy the book</a><button class="btn" data-recap="${b.id}">Read the recap</button>${bonusBtn(b)}`}
       </div>
     </div>
   </article>`;}
@@ -2079,7 +2119,7 @@ function renderRecaps(){
   const prev=READ[idx-1],next=READ[idx+1];
   $("#recaps").innerHTML=`<article class="card recap" id="recap-${b.id}">${head}<div class="rc-body2">${body}</div></article>
     <div class="rc-nav">${prev?`<button data-rb="${prev.id}">${mini(prev)}<span><small>Previous</small><b>${esc(prev.title)}</b></span></button>`:"<span></span>"}${next?`<button class="nx" data-rb="${next.id}"><span><small>Up next</small><b>${esc(next.title)}</b></span>${mini(next)}</button>`:""}</div>
-    <p class="rc-more"><a class="linky" href="${buyLink(b)}" target="_blank" rel="noopener sponsored">Buy ${esc(b.title)}</a> · <button class="linky" data-bk="${b.id}">See it in the Book Guide</button></p>`;
+    <p class="rc-more"><a class="linky" href="${buyLink(b)}" target="_blank" rel="noopener sponsored">Buy ${esc(b.title)}</a> · <button class="linky" data-bk="${b.id}">See it in the Book Guide</button>${BONUS[b.id]?` · <a class="linky" href="${BONUS[b.id]}" target="_blank" rel="noopener">Read the free bonus scene ↗</a>`:""}</p>`;
   wireCovers($("#recaps"));
 }
 fillRecapPicker();
@@ -2269,7 +2309,7 @@ window.addEventListener("scroll",()=>tt.classList.toggle("on",window.scrollY>600
 tt.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
 
 /* ---------- INIT ---------- */
-function rerenderAll(){renderWelcome();renderShelf();renderRO();renderBooks();renderChars();renderTimeline();renderPlaces();renderTown();renderRecaps();renderTree();if(netBuilt)drawNet();applySpoilers();}
+function rerenderAll(){renderWelcome();renderShelf();renderRO();renderBooks();renderBonus();renderChars();renderTimeline();renderPlaces();renderTown();renderRecaps();renderTree();if(netBuilt)drawNet();applySpoilers();}
 renderRO();rerenderAll();updateSpoilLabel();
 const startTab=TABS.includes((location.hash||"").slice(1))?(location.hash||"").slice(1):store.get(TKEY,"books");
 showTab(startTab,!!location.hash);
